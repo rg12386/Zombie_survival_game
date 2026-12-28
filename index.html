@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zombie Survival</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#10151b;color:white;
+ font-family:Arial;text-align:center;
+}
+h1{color:#71ff72;text-shadow:0 0 12px green}
+#game{
+ width:360px;height:550px;max-width:96vw;
+ margin:auto;position:relative;overflow:hidden;
+ background:linear-gradient(#182c29,#10151b);
+ border:3px solid #70ff70;border-radius:15px;
+}
+#hud{
+ position:absolute;top:10px;left:10px;
+ z-index:5;text-align:left;line-height:25px;
+ font-weight:bold;
+}
+#hero{
+ position:absolute;bottom:25px;left:155px;
+ font-size:45px;z-index:3;
+}
+.zombie{
+ position:absolute;font-size:38px;
+ width:45px;height:45px;
+}
+.bullet{
+ position:absolute;width:7px;height:18px;
+ background:#ffed55;border-radius:5px;
+ box-shadow:0 0 10px yellow;
+}
+#overlay{
+ position:absolute;inset:0;background:#000d;
+ display:flex;flex-direction:column;
+ justify-content:center;align-items:center;
+ gap:15px;z-index:10;
+}
+#overlay h2{color:#75ff75;font-size:28px}
+button{
+ padding:13px 25px;border:0;border-radius:12px;
+ background:#71ff72;font-weight:bold;font-size:17px;
+}
+.controls{display:flex;justify-content:center;gap:15px;margin:12px}
+.controls button{width:95px}
+</style>
+</head>
+<body>
+
+<h1>🧟 ZOMBIE SURVIVAL</h1>
+<div id="game">
+ <div id="hud">
+  Score: <span id="score">0</span><br>
+  Health: <span id="health">100</span> ❤️
+ </div>
+ <div id="hero">🧍</div>
+ <div id="overlay">
+  <h2>ZOMBIE SURVIVAL</h2>
+  <p>Survive the zombie attack!</p>
+  <button onclick="startGame()">START GAME</button>
+ </div>
+</div>
+
+<div class="controls">
+ <button onclick="move(-1)">⬅️ LEFT</button>
+ <button onclick="shoot()">🔫 SHOOT</button>
+ <button onclick="move(1)">RIGHT ➡️</button>
+</div>
+<p>Keyboard: Arrow keys + Space to shoot</p>
+
+<script>
+const game=document.getElementById("game");
+const hero=document.getElementById("hero");
+const overlay=document.getElementById("overlay");
+const scoreEl=document.getElementById("score");
+const healthEl=document.getElementById("health");
+
+let x=157,score=0,health=100;
+let zombies=[],bullets=[];
+let running=false,last=0,spawn=0,raf=0;
+
+function move(dir){
+ if(!running)return;
+ x=Math.max(5,Math.min(310,x+dir*25));
+ hero.style.left=x+"px";
+}
+
+function shoot(){
+ if(!running)return;
+ let b=document.createElement("div");
+ b.className="bullet";
+ b.style.left=(x+20)+"px";
+ b.style.top="470px";
+ game.appendChild(b);
+ bullets.push({el:b,x:x+20,y:470});
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")move(-1);
+ if(e.key==="ArrowRight")move(1);
+ if(e.code==="Space"){e.preventDefault();shoot()}
+});
+
+function spawnZombie(){
+ let z=document.createElement("div");
+ z.className="zombie";
+ z.textContent="🧟";
+ let zx=10+Math.random()*300;
+ z.style.left=zx+"px";
+ z.style.top="-50px";
+ game.appendChild(z);
+ zombies.push({el:z,x:zx,y:-50});
+}
+
+function startGame(){
+ zombies.forEach(z=>z.el.remove());
+ bullets.forEach(b=>b.el.remove());
+ zombies=[];bullets=[];
+ x=157;score=0;health=100;
+ running=true;last=0;spawn=0;
+ hero.style.left=x+"px";
+ scoreEl.textContent=score;
+ healthEl.textContent=health;
+ overlay.style.display="none";
+ cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(loop);
+}
+
+function loop(t){
+ if(!running)return;
+ let dt=last?Math.min((t-last)/16.67,2):1;
+ last=t;
+
+ if(t-spawn>1200){
+  spawnZombie();spawn=t;
+ }
+
+ bullets.forEach((b,i)=>{
+  b.y-=9*dt;
+  b.el.style.top=b.y+"px";
+  if(b.y<0){
+   b.el.remove();bullets.splice(i,1);
+  }
+ });
+
+ zombies.forEach((z,i)=>{
+  z.y+=1.5*dt;
+  z.el.style.top=z.y+"px";
+
+  if(z.y>470){
+   z.el.remove();zombies.splice(i,1);
+   health-=15;
+   healthEl.textContent=health;
+   if(health<=0)endGame();
+  }
+ });
+
+ zombies.forEach((z,zi)=>{
+  bullets.forEach((b,bi)=>{
+   if(Math.abs(z.x-b.x)<35&&Math.abs(z.y-b.y)<35){
+    z.el.remove();b.el.remove();
+    zombies.splice(zi,1);
+    bullets.splice(bi,1);
+    score+=10;
+    scoreEl.textContent=score;
+   }
+  });
+ });
+
+ if(running)raf=requestAnimationFrame(loop);
+}
+
+function endGame(){
+ running=false;
+ cancelAnimationFrame(raf);
+ overlay.style.display="flex";
+ overlay.innerHTML=`
+  <h2>GAME OVER!</h2>
+  <p>Your Score: ${score}</p>
+  <p>You survived the zombie attack!</p>
+  <button onclick="startGame()">PLAY AGAIN</button>
+ `;
+}
+</script>
+</body>
+</html>
